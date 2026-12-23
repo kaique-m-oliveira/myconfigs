@@ -1,0 +1,63 @@
+* {
+  font-family: "Hack Nerd Font";
+  font-size: 15px;
+  color: #c0caf5;
+}
+
+window#waybar {
+  background: #1a1b26;
+  border: none;
+  /* border-bottom: 0px solid #24283b; */
+}
+
+#workspaces button {
+  padding: 0 3px;
+  color: #565f89;
+  background: transparent;
+  border-radius: 0px;
+}
+
+#workspaces button.focused {
+  color: #1a1b26;
+  background: rgba(122, 162, 247, 0.55);
+  /* border-radius: 0px; */
+}
+
+
+#clock {
+  /* color: #a9b1d6; */
+  color: #c0caf5;
+  padding: 0 10px;
+}
+
+#language, #cpu, #memory, #network, #pulseaudio, #battery {
+  padding: 0 8px;
+  color: #c0caf5;
+}
+
+/* softer purple (pulseaudio) */
+#pulseaudio {
+  color: #bb9af7;
+}
+
+#battery {
+  color: #c0caf5;
+    /* color: #ffffff; */
+}
+
+#battery.warning.discharging {
+    color: #ffaa00;  /* Yellow/orange for warning */
+}
+
+#battery.critical.discharging {
+    color: #ff0000;  /* Bright red for critical */
+}
+
+#battery.charging {
+  color: #7fbf7f;
+}
+
+#network {
+  /* color: #7dcfff; */
+  color: #7aa2f7;
+}

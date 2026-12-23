@@ -1,0 +1,84 @@
+# Tokyo Night theme for Zathura 
+set default-bg "#1a1b26"
+set default-fg "#c0caf5"
+
+set statusbar-bg "#1a1b26"
+set statusbar-fg "#c0caf5"
+
+set inputbar-bg "#1a1b26"
+set inputbar-fg "#c0caf5"
+
+set index-bg "#1a1b26"
+set index-fg "#c0caf5"
+set index-active-bg "#414868"
+set index-active-fg "#c0caf5"
+
+set completion-bg "#1a1b26"
+set completion-fg "#565f89"
+set completion-highlight-bg "#414868"
+set completion-highlight-fg "#c0caf5"
+
+set notification-bg "#1a1b26"
+set notification-fg "#c0caf5"
+set notification-error-bg "#f7768e"
+set notification-error-fg "#1a1b26"
+set notification-warning-bg "#e0af68"
+set notification-warning-fg "#1a1b26"
+
+
+set highlight-color "rgba(122, 162, 247, 0.6)"   # Tokyo Night blue at 40% opacity
+set highlight-active-color "rgba(187, 154, 247, 0.6)"  # Tokyo Night purple at 50% opacity
+
+
+
+set recolor "false"
+set recolor-keephue "false"
+set recolor-lightcolor "#1a1b26"
+set recolor-darkcolor "#c0caf5"
+
+
+
+
+set incremental-search           "false"
+
+set scroll-step 200
+
+set adjust-open                 "best-fit"
+
+set window-title-home-tilde     "true"
+set selection-clipboard         "clipboard"
+
+set statusbar-basename          "true"
+set statusbar-home-tilde        "true"
+set statusbar-h-padding         "5"
+set statusbar-v-padding         "5"
+
+
+set synctex-editor-command      "nvim"
+set synctex true
+set synctex-editor-command "nvim --headless -c 'VimtexInverseSearch %l '%f''"
+
+
+#set synctex-editor-command "gvim +%{line} %{input}" 
+#set font                        "Ubuntu Mono 13"
+
+#map <C-b> feedkeys ":bmark "
+#map D set "first-page-column 1:1"
+#map <C-d> set "first-page-column 1:2"
+
+# PDF shelf on Sway workspace 9 (only active while Zathura has focus).
+map <A-1> exec "zathura-shelf focus 1"
+map <A-2> exec "zathura-shelf focus 2"
+map <A-3> exec "zathura-shelf focus 3"
+map <A-4> exec "zathura-shelf focus 4"
+map <A-5> exec "zathura-shelf focus 5"
+map <A-6> exec "zathura-shelf focus 6"
+map <A-7> exec "zathura-shelf focus 7"
+map <A-8> exec "zathura-shelf focus 8"
+map <A-9> exec "zathura-shelf focus 9"
+map <A-h> exec "zathura-shelf prev"
+map <A-l> exec "zathura-shelf next"
+map <A-Left> exec "zathura-shelf prev"
+map <A-Right> exec "zathura-shelf next"
+map <A-s> exec "zathura-shelf search"
+map <A-d> exec "zathura-shelf search"

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Conventional "default terminal" command, for apps that don't know WezTerm.
+# ChatGPT's "Open in Terminal" uses this when Alacritty isn't installed.
+# Usage: x-terminal-emulator [-e command args...]
+
+[ "$1" = -e ] && shift
+exec wezterm start --cwd "$PWD" -- "$@"

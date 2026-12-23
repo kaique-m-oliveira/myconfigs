@@ -1,0 +1,49 @@
+window {
+  margin: 0px;
+  border: 1px solid #414868;
+  border-radius: 6px;
+  background-color: #1a1b26;
+  font-family: "Hack Nerd Font";
+  font-size: 13px;
+}
+
+#input {
+  margin: 8px;
+  padding: 6px;
+  border: none;
+  color: #c0caf5;
+  background-color: #24283b;
+  border-radius: 4px;
+}
+
+#inner-box {
+  margin: 4px;
+  background-color: #1a1b26;
+}
+
+#outer-box {
+  margin: 6px;
+  background-color: #1a1b26;
+}
+
+#scroll {
+  margin: 0px;
+}
+
+#text {
+  color: #c0caf5;
+  padding: 4px;
+}
+
+#entry {
+  padding: 4px;
+}
+
+#entry:selected {
+  background-color: rgba(122, 162, 247, 0.25);
+  border-radius: 4px;
+}
+
+#text:selected {
+  color: #c0caf5;
+}

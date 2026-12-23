@@ -1,0 +1,95 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 25,
+
+  "modules-left": ["sway/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": [
+    "sway/language",
+    "cpu",
+    "memory",
+    "network",
+    "pulseaudio",
+    "battery",
+    "clock#date"
+    // "tray"
+  ],
+
+  "sway/workspaces": {
+    "disable-scroll": true,
+    "all-outputs": false
+  },
+
+  "clock": {
+    "format": "{:%H:%M}"
+  },
+
+  "clock#date": {
+    "format": "{:%d/%m/%Y}"
+  },
+
+  "clock#date": {
+    "format": "{:%d/%m/%Y}",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode"          : "month",
+      "mode-mon-col"  : 3,
+      "weeks-pos"     : "right",
+      "on-scroll"     : 1,
+      "format": {
+        "months":     "<span color='#ffead3'><b>{}</b></span>",
+        "days":       "<span color='#ecc6d9'><b>{}</b></span>",
+        "weeks":      "<span color='#99ffdd'><b>W{}</b></span>",
+        "weekdays":   "<span color='#ffcc66'><b>{}</b></span>",
+        "today":      "<span color='#ff6699'><b><u>{}</u></b></span>"
+      }
+    },
+    "actions": {
+      "on-click": "mode",  // go back to today
+      "on-click-right": "shift_reset",
+      "on-scroll-up": "shift_up",
+      "on-scroll-down": "shift_down"
+    }
+  },
+
+
+  "cpu": {
+    "interval": 2,
+    "format": "CPU {usage}%"
+  },
+
+  "memory": {
+    "interval": 2,
+    "format": "RAM {percentage}%"
+  },
+
+  "network": {
+    "interval": 5,
+    "format-wifi": "WiFi {essid}",
+    "format-ethernet": "Eth"
+  },
+
+  "pulseaudio": {
+    "format": "VOL {volume}%",
+    "format-muted": "VOL MUTED",
+    "scroll-step": 5
+  },
+
+  "battery": {
+    "interval": 5,
+    "format": "BAT {capacity}%",
+    "format-discharging": "BAT {capacity}%",
+    "format-charging": "BAT {capacity}% ⚡",
+    "format-not-charging": "BAT {capacity}%",
+    "states": {
+      "warning": 40,
+      "critical": 20
+    }
+  },
+
+  "sway/language": {
+    "format": "{}",
+    "tooltip": false
+  }
+}

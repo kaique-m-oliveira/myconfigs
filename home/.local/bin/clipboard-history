@@ -1,0 +1,53 @@
+#!/bin/sh
+# Clipboard history popup: cliphist + fzf, with image previews, in a foot window.
+# Opened from ~/.config/sway/config (Ctrl+Alt+h).
+#
+# j/k move, g/G first/last, Ctrl+d/u half page, Enter or Esc copy, q close
+# / search (Esc returns to j/k and keeps the results)
+
+self=$(realpath "$0")
+
+if [ "$1" = preview ]; then
+    id=${2%%	*}
+    case $2 in
+    *'[[ binary data '*)
+        cliphist decode "$id" |
+            chafa -f sixels --animate off -s "${FZF_PREVIEW_COLUMNS}x${FZF_PREVIEW_LINES}" - 2>"$POPUP_TTY"
+        ;;
+    *)
+        # Drop escape characters so copied text can't control the terminal
+        cliphist decode "$id" | head -c 100000 | tr -d '\033'
+        ;;
+    esac
+    exit
+fi
+
+normal_keys='j,k,g,G,q,/'
+
+unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE
+export POPUP_TTY=$(tty) # lets chafa measure the font, for sharp images
+choice=$(
+    cliphist -preview-width 1000 list | fzf \
+        --with-shell 'sh -c' \
+        --delimiter '\t' --with-nth 2.. \
+        --scheme history --layout reverse --info inline-right \
+        --no-input --prompt '/' \
+        --preview "'$self' preview {}" \
+        --preview-window 'right,55%,wrap,border-left,noinfo' \
+        --color 'bg+:#283457,fg:#c0caf5,fg+:#c0caf5,hl:#7aa2f7,hl+:#7dcfff,pointer:#f7768e,prompt:#7aa2f7,border:#414868' \
+        --bind 'j:down,k:up,g:first,G:last,q:abort' \
+        --bind 'ctrl-d:half-page-down,ctrl-u:half-page-up' \
+        --bind "/:show-input+unbind($normal_keys)" \
+        --bind "esc:transform:[ \"\$FZF_INPUT_STATE\" = hidden ] && echo accept || echo 'hide-input+rebind($normal_keys)'" \
+        --bind 'resize:refresh-preview'
+) || exit 0
+
+# Name the type ourselves: letting wl-copy detect it takes about 0.2 seconds
+case $choice in
+*'[[ binary data '*' png '*) type=image/png ;;
+*'[[ binary data '*' jpeg '*) type=image/jpeg ;;
+*'[[ binary data '*' gif '*) type=image/gif ;;
+*'[[ binary data '*' bmp '*) type=image/bmp ;;
+*) type=text/plain ;;
+esac
+printf '%s' "$choice" | cliphist decode | wl-copy --type "$type"
