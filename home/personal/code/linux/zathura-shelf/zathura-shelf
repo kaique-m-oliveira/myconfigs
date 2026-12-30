@@ -1,0 +1,333 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+workspace=9
+zathura_app_id=org.pwmt.zathura
+shelf_prefix=zathura-shelf
+
+die() {
+    printf 'zathura-shelf: %s\n' "$*" >&2
+    exit 1
+}
+
+# Long-running terminals (notably tmux) can retain a socket from an old
+# Sway session. Use the sole live socket when that happens.
+ensure_sway_socket() {
+    local socket live=
+    swaymsg -t get_version -r >/dev/null 2>&1 && return
+    for socket in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/sway-ipc."$(id -u)".*.sock; do
+        [[ -S $socket ]] || continue
+        if SWAYSOCK=$socket swaymsg -t get_version -r >/dev/null 2>&1; then
+            [[ -z $live ]] || die 'multiple live Sway sockets; set SWAYSOCK explicitly'
+            live=$socket
+        fi
+    done
+    [[ -n $live ]] || die 'cannot connect to Sway'
+    export SWAYSOCK=$live
+}
+
+validate_name() {
+    [[ $1 =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] ||
+        die "invalid shelf name: $1 (use letters, numbers, _ or -)"
+}
+
+mark_for() {
+    validate_name "$1"
+    if [[ $1 == default ]]; then
+        printf '%s\n' "$shelf_prefix"  # Keep existing shelves working.
+    else
+        printf '%s:%s\n' "$shelf_prefix" "$1"
+    fi
+}
+
+# Only read the requested marked container; ignore nested named shelves.
+get_pdfs() {
+    local mark
+    mark=$(mark_for "$1")
+    swaymsg -t get_tree -r | jq -c --argjson workspace "$workspace" \
+        --arg app_id "$zathura_app_id" --arg mark "$mark" --arg prefix "$shelf_prefix" '
+        def pdfs($selected):
+            . as $parent
+            | .nodes[]?
+            | . as $node
+            | ($selected and ($parent.focus[0] == $node.id)) as $active
+            | if .app_id == $app_id then
+                {
+                    id,
+                    title: ((.name // "Untitled") | split("/") | last | gsub("[\t\r\n]"; " ")),
+                    active: $active,
+                    focused: .focused
+                }
+              elif any((.marks // [])[]; . == $prefix or startswith($prefix + ":")) then
+                empty
+              else
+                pdfs($active)
+              end;
+
+        [.. | objects | select(.type? == "workspace" and .num? == $workspace)
+         | .nodes[]?
+         | recurse(.nodes[]?)
+         | select((.marks // []) | index($mark))
+         | pdfs(true)]
+    '
+}
+
+get_shelf_id() {
+    local mark
+    mark=$(mark_for "$1")
+    swaymsg -t get_tree -r | jq -r --argjson workspace "$workspace" \
+        --arg mark "$mark" '
+        .. | objects | select(.type? == "workspace" and .num? == $workspace)
+        | .nodes[]? | recurse(.nodes[]?)
+        | select((.marks // []) | index($mark)) | .id
+    '
+}
+
+get_shelves() {
+    swaymsg -t get_tree -r | jq -r --argjson workspace "$workspace" \
+        --arg prefix "$shelf_prefix" '
+        .. | objects | select(.type? == "workspace" and .num? == $workspace)
+        | .nodes[]? | recurse(.nodes[]?)
+        | (.marks // [])[]
+        | if . == $prefix then "default"
+          elif startswith($prefix + ":") then ltrimstr($prefix + ":")
+          else empty end
+    '
+}
+
+# Prefer the shelf containing the focused Zathura window. When called from a
+# terminal, use Sway's last selected shelf on workspace 9 instead.
+current_shelf() {
+    local name
+    name=$(swaymsg -t get_tree -r | jq -r --argjson workspace "$workspace" \
+        --arg prefix "$shelf_prefix" --arg app_id "$zathura_app_id" '
+        def shelf_name:
+            (.marks // [])[]
+            | if . == $prefix then "default"
+              elif startswith($prefix + ":") then ltrimstr($prefix + ":")
+              else empty end;
+        def selected:
+            . as $parent | .nodes[]?
+            | select(.id == $parent.focus[0]) | ., selected;
+
+        .. | objects | select(.type? == "workspace" and .num? == $workspace)
+        | ([.nodes[]? | recurse(.nodes[]?)
+            | select([.. | objects | select(.focused == true and .app_id == $app_id)] | length > 0)
+            | shelf_name] | last) //
+          ([selected | shelf_name] | last) // empty
+    ')
+    if [[ -z $name ]]; then
+        local shelves
+        shelves=$(get_shelves)
+        if [[ $shelves != *$'\n'* ]]; then name=$shelves; fi
+    fi
+    [[ -n $name ]] || die 'no active shelf; specify its name'
+    printf '%s\n' "$name"
+}
+
+focus_id() {
+    local id=$1 name=$2 shelf_id
+    shelf_id=$(get_shelf_id "$name")
+    [[ -n $shelf_id ]] || die "shelf $name is no longer available"
+    # Focusing a leaf alone can leave an enclosing Sway tabbed container on
+    # another tab (e.g. a terminal). Activate the shelf tab before the PDF.
+    swaymsg -r "[con_id=$shelf_id] focus" >/dev/null ||
+        die "shelf $name is no longer available"
+    swaymsg -r "[con_id=$id] focus" >/dev/null || die "PDF window $id is no longer available"
+}
+
+usage() {
+    die 'usage: zathura-shelf {NAME FILE...|FILE...|open NAME FILE...|switch NAME|shelves|list [NAME]|focus N [NAME]|next [NAME]|prev [NAME]|search [NAME]}'
+}
+
+search_pdfs() {
+    local pdfs selection id
+    pdfs=$(get_pdfs "$1")
+    [[ $(jq 'length' <<< "$pdfs") != 0 ]] || return 0
+
+    selection=$(jq -r 'to_entries[] | "\(.key + 1)  \(.value.title)"' <<< "$pdfs" |
+        wofi --dmenu --prompt 'PDF' --matching fuzzy --insensitive --no-custom-entry) || return 0
+    [[ -n $selection ]] || return 0
+
+    # Match the numbered display entry, not the filename: basenames can repeat.
+    id=$(jq -r --arg selection "$selection" '
+        to_entries[]
+        | select("\(.key + 1)  \(.value.title)" == $selection)
+        | .value.id
+    ' <<< "$pdfs")
+    [[ -n $id ]] || return 0
+    focus_id "$id" "$1"
+}
+
+place_in_shelf() {
+    local id=$1 name=$2 parent mark
+    mark=$(mark_for "$name")
+    if [[ -n $(get_shelf_id "$name") ]]; then
+        swaymsg -r "[con_id=$id] move container to mark $mark" >/dev/null ||
+            die 'could not move PDF into shelf'
+    else
+        swaymsg -r "[con_id=$id] move --no-auto-back-and-forth container to workspace number $workspace" >/dev/null ||
+            die 'could not move PDF to workspace 9'
+        # Splitting this window creates a new parent, leaving other windows
+        # (such as a terminal) outside the shelf. Layout affects that parent.
+        swaymsg -r "[con_id=$id] split h" >/dev/null || die 'could not create shelf container'
+        swaymsg -r "[con_id=$id] layout tabbed" >/dev/null || die 'could not set tabbed layout'
+        parent=$(swaymsg -t get_tree -r | jq -r --argjson id "$id" '
+            .. | objects | select(any(.nodes[]?; .id == $id)) | .id
+        ')
+        [[ -n $parent ]] || die 'could not find shelf container'
+        swaymsg -r "[con_id=$parent] mark --add $mark" >/dev/null ||
+            die 'could not mark shelf container'
+    fi
+    focus_id "$id" "$name"
+}
+
+open_files() {
+    local name=$1 file path pid id event remaining deadline events_fd
+    shift
+    validate_name "$name"
+    (( $# > 0 )) || usage
+    for file in "$@"; do
+        [[ -f $file ]] || die "not a file: $file"
+    done
+
+    # Subscribe before launching, so a fast-opening window cannot be missed.
+    # Subscribing to ticks produces an initial "first" event. It confirms
+    # that Sway installed the subscription before we launch the first PDF.
+    coproc SHELF_EVENTS { swaymsg -r -m -t subscribe '["window","tick"]'; }
+    events_fd=${SHELF_EVENTS[0]}
+    shelf_events_pid=$SHELF_EVENTS_PID
+    trap 'kill "$shelf_events_pid" 2>/dev/null || true' EXIT
+    read -r -t 5 -u "$events_fd" event || die 'could not subscribe to Sway window events'
+    [[ $(jq -r '.first // false' <<< "$event") == true ]] ||
+        die 'Sway rejected the window subscription'
+
+    # Sway initially places a newly mapped window on the current workspace.
+    # Go to the shelf before launching so it never appears on the old one.
+    swaymsg -r "workspace --no-auto-back-and-forth number $workspace" >/dev/null ||
+        die 'could not switch to shelf workspace'
+
+    # Do not create a new shelf *inside* another shelf when one is focused.
+    if [[ -z $(get_shelf_id "$name") ]]; then
+        local other_window
+        other_window=$(swaymsg -t get_tree -r | jq -r --argjson workspace "$workspace" \
+            --arg app_id "$zathura_app_id" '
+            first(
+                .. | objects | select(.type? == "workspace" and .num? == $workspace)
+                | .nodes[]? | recurse(.nodes[]?)
+                | select(.app_id? != null and .app_id != $app_id)
+                | .id
+            ) // empty
+        ')
+        if [[ -n $other_window ]]; then
+            swaymsg -r "[con_id=$other_window] focus" >/dev/null || true
+        else
+            # On a workspace containing only shelves, focus the parent of an
+            # existing shelf so the new window becomes its sibling, not child.
+            local other_name other_id
+            other_name=$(get_shelves)
+            other_name=${other_name%%$'\n'*}
+            if [[ -n $other_name ]]; then
+                other_id=$(get_shelf_id "$other_name")
+                swaymsg -r "[con_id=$other_id] focus" >/dev/null ||
+                    die 'could not focus an existing shelf'
+                swaymsg -r 'focus parent' >/dev/null ||
+                    die 'could not focus shelf parent'
+            fi
+        fi
+    fi
+
+    for file in "$@"; do
+        path=$(realpath -- "$file")
+        zathura "$path" >/dev/null 2>&1 &
+        pid=$!
+        id=
+        deadline=$((SECONDS + 10))
+        while (( (remaining = deadline - SECONDS) > 0 )); do
+            read -r -t "$remaining" -u "$events_fd" event || break
+            id=$(jq -r --argjson pid "$pid" --arg app_id "$zathura_app_id" '
+                select(.change == "new" and .container.pid == $pid
+                       and .container.app_id == $app_id) | .container.id
+            ' <<< "$event")
+            [[ -z $id ]] || break
+        done
+        [[ -n $id ]] || die "timed out waiting for Zathura: $file"
+        place_in_shelf "$id" "$name"
+    done
+}
+
+case ${1:-} in
+    shelves)
+        [[ $# == 1 ]] || usage
+        ensure_sway_socket
+        get_shelves
+        ;;
+    switch)
+        [[ $# == 2 ]] || usage
+        ensure_sway_socket
+        [[ -n $(get_shelf_id "$2") ]] || die "no shelf named $2"
+        pdfs=$(get_pdfs "$2")
+        id=$(jq -r '(map(select(.active)) | .[0].id) // .[0].id // empty' <<< "$pdfs")
+        [[ -n $id ]] || die "shelf $2 has no PDFs"
+        focus_id "$id" "$2"
+        ;;
+    list)
+        (( $# <= 2 )) || usage
+        ensure_sway_socket
+        name=${2:-$(current_shelf)}
+        get_pdfs "$name" | jq -r 'to_entries[] | "\(.key + 1)  \(.value.title)"'
+        ;;
+    focus)
+        [[ ( $# == 2 || $# == 3 ) && $2 =~ ^[1-9][0-9]*$ ]] || usage
+        ensure_sway_socket
+        name=${3:-$(current_shelf)}
+        pdfs=$(get_pdfs "$name")
+        id=$(jq -r --arg number "$2" '.[($number | tonumber) - 1].id // empty' <<< "$pdfs")
+        [[ -n $id ]] || die "no PDF at tab $2"
+        focus_id "$id" "$name"
+        ;;
+    next|prev)
+        (( $# <= 2 )) || usage
+        ensure_sway_socket
+        name=${2:-$(current_shelf)}
+        pdfs=$(get_pdfs "$name")
+        id=$(jq -r --arg direction "$1" '
+            if length == 0 then empty
+            else
+                (map(.focused) | index(true)) // (map(.active) | index(true)) // 0 as $current
+                | if $direction == "next" then
+                    .[($current + 1) % length].id
+                  else
+                    .[($current + length - 1) % length].id
+                  end
+            end
+        ' <<< "$pdfs")
+        [[ -n $id ]] || die 'no PDFs on workspace 9'
+        focus_id "$id" "$name"
+        ;;
+    search)
+        (( $# <= 2 )) || usage
+        ensure_sway_socket
+        search_pdfs "${2:-$(current_shelf)}"
+        ;;
+    open)
+        shift
+        ensure_sway_socket
+        if (( $# > 0 )) && [[ -f $1 ]]; then
+            open_files default "$@"
+        else
+            (( $# >= 2 )) || usage
+            open_files "$@"
+        fi
+        ;;
+    -*|'') usage ;;
+    *)
+        ensure_sway_socket
+        if [[ -f $1 ]]; then
+            open_files default "$@"
+        else
+            (( $# >= 2 )) || usage
+            open_files "$@"
+        fi
+        ;;
+esac

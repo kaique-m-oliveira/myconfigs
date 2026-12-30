@@ -1,0 +1,13 @@
+cemu
+claude-desktop
+haguichi
+juliaup
+opentabletdriver
+pcsx2
+spotify
+ttf-aptos
+ttf-ms-fonts
+wechat-bin
+xdg-desktop-portal-termfilechooser-hunkyburrito-git
+yay
+zsh-theme-powerlevel10k-git

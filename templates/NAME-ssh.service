@@ -1,0 +1,14 @@
+[Unit]
+Description=Persistent SSH connection to NAME
+StartLimitIntervalSec=0
+
+[Service]
+ExecStartPre=-/usr/bin/rm -f %h/.ssh/NAME-codex.sock
+ExecStart=/usr/bin/ssh -M -S %h/.ssh/NAME-codex.sock -NT -o ControlPersist=no -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 USER@HOST
+Restart=always
+RestartSec=10
+RestartSteps=5
+RestartMaxDelaySec=300
+
+[Install]
+WantedBy=default.target

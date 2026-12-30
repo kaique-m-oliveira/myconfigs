@@ -1,0 +1,35 @@
+[Default Applications]
+image/jpeg=swayimg.desktop
+image/png=swayimg.desktop
+image/gif=swayimg.desktop
+image/webp=swayimg.desktop
+image/bmp=swayimg.desktop
+application/pdf=org.pwmt.zathura.desktop
+x-scheme-handler/mailto=userapp-Thunderbird-00DIS3.desktop
+x-scheme-handler/mid=userapp-Thunderbird-00DIS3.desktop
+message/rfc822=userapp-Thunderbird-00DIS3.desktop
+x-scheme-handler/webcal=userapp-Thunderbird-O6PHS3.desktop
+x-scheme-handler/webcals=userapp-Thunderbird-O6PHS3.desktop
+text/calendar=userapp-Thunderbird-O6PHS3.desktop
+application/x-extension-ics=userapp-Thunderbird-O6PHS3.desktop
+x-scheme-handler/net.thunderbird=userapp-Thunderbird-RSMES3.desktop
+x-scheme-handler/discord-460807638964371468=discord-460807638964371468.desktop
+x-scheme-handler/discord-1216669957799018608=discord-1216669957799018608.desktop
+text/html=firefox.desktop
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+x-scheme-handler/about=firefox.desktop
+x-scheme-handler/unknown=firefox.desktop
+x-scheme-handler/codex=chatgpt.desktop
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+
+[Added Associations]
+x-scheme-handler/mailto=userapp-Thunderbird-00DIS3.desktop;
+x-scheme-handler/mid=userapp-Thunderbird-00DIS3.desktop;
+message/rfc822=userapp-Thunderbird-00DIS3.desktop;
+x-scheme-handler/webcal=userapp-Thunderbird-O6PHS3.desktop;
+x-scheme-handler/webcals=userapp-Thunderbird-O6PHS3.desktop;
+text/calendar=userapp-Thunderbird-O6PHS3.desktop;
+application/x-extension-ics=userapp-Thunderbird-O6PHS3.desktop;
+x-scheme-handler/net.thunderbird=userapp-Thunderbird-RSMES3.desktop;
+text/plain=org.neovim.nvim.desktop;

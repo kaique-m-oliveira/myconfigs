@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "name": "tokyonight"
+  },
+  "keybinds": {
+    "app.exit": "<leader>q",
+    "session.tab.previous": "<leader>h",
+    "session.tab.next": "<leader>l",
+    "session.tab.select.1": "<leader>1",
+    "session.tab.select.2": "<leader>2",
+    "session.tab.select.3": "<leader>3",
+    "session.tab.select.4": "<leader>4",
+    "session.tab.select.5": "<leader>5",
+    "session.tab.select.6": "<leader>6",
+    "session.tab.select.7": "<leader>7",
+    "session.tab.select.8": "<leader>8",
+    "session.tab.select.9": "<leader>9",
+    "session.tab.select.10": "<leader>0"
+  },
+  "session": {
+    "permissions": "prompt",
+    "sidebar": "hide",
+    "verbosity": "medium"
+  },
+  "plugins": ["./herdr-opencode"]
+}

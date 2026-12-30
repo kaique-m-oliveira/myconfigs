@@ -1,0 +1,5 @@
+gemma4:latest
+gemma4:e2b
+deepseek-ocr:latest
+qwen3.5:9b
+qwen3:8b

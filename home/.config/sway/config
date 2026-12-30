@@ -3,6 +3,10 @@
 set $mod Mod4
 
 
+# Experimental
+focus_on_window_activation focus
+
+
 # Vim directions 
 set $left h
 set $down j
