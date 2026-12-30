@@ -13,7 +13,7 @@ Neovim lives in its own repo: [nvim-config](https://github.com/kaique-m-oliveira
 | `.config/wezterm` | Terminal, with vim-style copy mode on `Ctrl+Shift+Space` |
 | `.config/foot/clipboard.ini`, `.local/bin/clipboard-history` | Clipboard history popup |
 | `.config/tmux` | tmux |
-| `.config/ranger`, `.config/xdg-desktop-portal*` | ranger as the file picker for Firefox and other apps |
+| `.config/ranger`, `.config/xdg-desktop-portal*` | ranger as the file picker for Firefox and other apps. When saving, `s` saves into the current folder |
 | `.config/zathura`, `.config/swayimg` | PDF and image viewers |
 | `.zshrc`, `.zprofile`, `.p10k.zsh` | Shell and prompt |
 | `.local/bin/x-terminal-emulator` | Opens WezTerm for apps that don't know about it |
